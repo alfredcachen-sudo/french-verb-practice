@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法文動詞變化練習</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --card: #22263a;
+    --accent: #6c8cff;
+    --accent2: #a78bfa;
+    --success: #34d399;
+    --error: #f87171;
+    --warn: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #7c8598;
+    --border: #2d3348;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; }
+  header h1 span { color: var(--accent); }
+  .stats { display: flex; gap: 20px; font-size: .85rem; color: var(--muted); }
+  .stat-val { color: var(--text); font-weight: 700; }
+
+  main {
+    width: 100%;
+    max-width: 680px;
+    padding: 32px 20px;
+    flex: 1;
+  }
+
+  /* ── Mode toggle ── */
+  .mode-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    padding: 6px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+    background: transparent;
+    color: var(--muted);
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* ── Question card ── */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 28px;
+    margin-bottom: 20px;
+  }
+  .verb-label {
+    font-size: .78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    margin-bottom: 10px;
+  }
+  .verb-display {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .verb-display .pronoun {
+    color: var(--accent2);
+  }
+  .verb-display .infinitive {
+    color: var(--text);
+  }
+  .verb-type-tag {
+    display: inline-block;
+    font-size: .72rem;
+    padding: 2px 10px;
+    border-radius: 20px;
+    background: rgba(108,140,255,.15);
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  /* ── Typing mode ── */
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .answer-input {
+    flex: 1;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 1.1rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s;
+    font-family: inherit;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+  .answer-input.correct { border-color: var(--success); background: rgba(52,211,153,.08); }
+  .answer-input.wrong { border-color: var(--error); background: rgba(248,113,113,.08); }
+
+  .submit-btn {
+    padding: 12px 24px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s;
+    white-space: nowrap;
+  }
+  .submit-btn:hover { opacity: .85; }
+  .submit-btn:disabled { opacity: .4; cursor: default; }
+
+  /* ── Accent helper ── */
+  .accent-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .accent-btn {
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: .9rem;
+    cursor: pointer;
+    transition: background .15s;
+    font-family: inherit;
+  }
+  .accent-btn:hover { background: var(--border); }
+
+  /* ── Feedback ── */
+  .feedback {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: .95rem;
+    font-weight: 500;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct { background: rgba(52,211,153,.12); color: var(--success); border: 1px solid rgba(52,211,153,.3); }
+  .feedback.wrong { background: rgba(248,113,113,.12); color: var(--error); border: 1px solid rgba(248,113,113,.3); }
+
+  /* ── MCQ mode ── */
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .choice-btn {
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+    font-family: inherit;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(108,140,255,.1); }
+  .choice-btn.correct { border-color: var(--success); background: rgba(52,211,153,.15); color: var(--success); }
+  .choice-btn.wrong { border-color: var(--error); background: rgba(248,113,113,.15); color: var(--error); }
+  .choice-btn:disabled { cursor: default; }
+
+  /* ── Next button ── */
+  .next-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { opacity: .85; }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    margin-bottom: 20px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: .8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width .3s ease;
+  }
+
+  /* ── Summary screen ── */
+  .summary {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .summary.show { display: block; }
+  .summary-score {
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .summary-label {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  .summary-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+  .breakdown-item { text-align: center; }
+  .breakdown-num { font-size: 2rem; font-weight: 700; }
+  .breakdown-lbl { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .restart-btn {
+    padding: 14px 40px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .restart-btn:hover { opacity: .85; }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .filter-chip {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    transition: all .2s;
+  }
+  .filter-chip.active {
+    background: rgba(167,139,250,.2);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .practice-area { }
+  .practice-area.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🇫🇷 法文動詞 <span>現在式</span> 練習</h1>
+  <div class="stats">
+    <div>正確 <span class="stat-val" id="statCorrect">0</span></div>
+    <div>錯誤 <span class="stat-val" id="statWrong">0</span></div>
+    <div>準確率 <span class="stat-val" id="statAcc">—</span></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Mode toggle -->
+  <div class="mode-bar">
+    <button class="mode-btn active" id="btnTyping" onclick="setMode('typing')">✏️ 拼字練習</button>
+    <button class="mode-btn" id="btnMCQ" onclick="setMode('mcq')">☑️ 選擇題</button>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="filter-bar" id="filterBar">
+    <span class="filter-chip active" data-filter="all" onclick="setFilter(this,'all')">全部動詞</span>
+    <span class="filter-chip" data-filter="-er" onclick="setFilter(this,'-er')">-er 規則</span>
+    <span class="filter-chip" data-filter="-ir" onclick="setFilter(this,'-ir')">-ir 規則</span>
+    <span class="filter-chip" data-filter="-re" onclick="setFilter(this,'-re')">-re 規則</span>
+    <span class="filter-chip" data-filter="irregular" onclick="setFilter(this,'irregular')">不規則</span>
+    <span class="filter-chip" data-filter="reflexive" onclick="setFilter(this,'reflexive')">反身動詞</span>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progressText">第 1 題</span>
+      <span id="progressTotal"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Practice area -->
+  <div class="practice-area" id="practiceArea">
+
+    <div class="question-card" id="questionCard">
+      <div class="verb-label">請填入正確的動詞變化</div>
+      <div class="verb-display">
+        <span class="pronoun" id="qPronoun"></span>
+        <span class="infinitive" id="qInfinitive"></span>
+      </div>
+      <div class="verb-type-tag" id="qType"></div>
+
+      <!-- Typing mode -->
+      <div id="typingSection">
+        <div class="input-row">
+          <input class="answer-input" id="answerInput" type="text"
+                 placeholder="輸入動詞變化…" autocomplete="off" autocorrect="off"
+                 spellcheck="false" onkeydown="handleKey(event)">
+          <button class="submit-btn" id="submitBtn" onclick="checkAnswer()">確認</button>
+        </div>
+        <div class="accent-bar" id="accentBar">
+          <!-- filled by JS -->
+        </div>
+        <div class="feedback" id="feedbackTyping"></div>
+      </div>
+
+      <!-- MCQ mode -->
+      <div id="mcqSection" style="display:none">
+        <div class="choices" id="choicesGrid"></div>
+        <div class="feedback" id="feedbackMCQ"></div>
+      </div>
+    </div>
+
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">下一題 →</button>
+
+  </div>
+
+  <!-- Summary -->
+  <div class="summary" id="summary">
+    <div class="summary-score" id="summScore"></div>
+    <div class="summary-label" id="summLabel"></div>
+    <div class="summary-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-num" style="color:var(--success)" id="summCorrect"></div>
+        <div class="breakdown-lbl">答對</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-num" style="color:var(--error)" id="summWrong"></div>
+        <div class="breakdown-lbl">答錯</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-num" style="color:var(--warn)" id="summTotal"></div>
+        <div class="breakdown-lbl">總題數</div>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="restartQuiz()">再練一次</button>
+  </div>
+
+</main>
+
+<script>
+// ── Verb database ──────────────────────────────────────────────
+const PRONOUNS = ['je', 'tu', 'il/elle', 'nous', 'vous', 'ils/elles'];
+
+const VERBS = [
+  { inf: 'acheter', type: '-er', conj: ["j'achète","tu achètes","il/elle achète","nous achetons","vous achetez","ils/elles achètent"] },
+  { inf: 'aimer',   type: '-er', conj: ["j'aime","tu aimes","il/elle aime","nous aimons","vous aimez","ils/elles aiment"] },
+  { inf: 'aller',   type: 'irregular', conj: ["je vais","tu vas","il/elle va","nous allons","vous allez","ils/elles vont"] },
+  { inf: 'appeler', type: '-er', conj: ["j'appelle","tu appelles","il/elle appelle","nous appelons","vous appelez","ils/elles appellent"] },
+  { inf: 'apprendre', type: 'irregular', conj: ["j'apprends","tu apprends","il/elle apprend","nous apprenons","vous apprenez","ils/elles apprennent"] },
+  { inf: 'attendre', type: '-re', conj: ["j'attends","tu attends","il/elle attend","nous attendons","vous attendez","ils/elles attendent"] },
+  { inf: 'avoir',   type: 'irregular', conj: ["j'ai","tu as","il/elle a","nous avons","vous avez","ils/elles ont"] },
+  { inf: 'boire',   type: 'irregular', conj: ["je bois","tu bois","il/elle boit","nous buvons","vous buvez","ils/elles boivent"] },
+  { inf: 'brosser', type: '-er', conj: ["je brosse","tu brosses","il/elle brosse","nous brossons","vous brossez","ils/elles brossent"] },
+  { inf: 'chanter', type: '-er', conj: ["je chante","tu chantes","il/elle chante","nous chantons","vous chantez","ils/elles chantent"] },
+  { inf: 'choisir', type: '-ir', conj: ["je choisis","tu choisis","il/elle choisit","nous choisissons","vous choisissez","ils/elles choisissent"] },
+  { inf: 'comprendre', type: 'irregular', conj: ["je comprends","tu comprends","il/elle comprend","nous comprenons","vous comprenez","ils/elles comprennent"] },
+  { inf: 'conduire', type: 'irregular', conj: ["je conduis","tu conduis","il/elle conduit","nous conduisons","vous conduisez","ils/elles conduisent"] },
+  { inf: 'connaître', type: 'irregular', conj: ["je connais","tu connais","il/elle connaît","nous connaissons","vous connaissez","ils/elles connaissent"] },
+  { inf: 'se coucher', type: 'reflexive', conj: ["je me couche","tu te couches","il/elle se couche","nous nous couchons","vous vous couchez","ils/elles se couchent"] },
+  { inf: 'courir',  type: 'irregular', conj: ["je cours","tu cours","il/elle court","nous courons","vous courez","ils/elles courent"] },
+  { inf: 'coûter',  type: '-er', conj: ["je coûte","tu coûtes","il/elle coûte","nous coûtons","vous coûtez","ils/elles coûtent"] },
+  { inf: 'cuisiner', type: '-er', conj: ["je cuisine","tu cuisines","il/elle cuisine","nous cuisinons","vous cuisinez","ils/elles cuisinent"] },
+  { inf: 'danser',  type: '-er', conj: ["je danse","tu danses","il/elle danse","nous dansons","vous dansez","ils/elles dansent"] },
+  { inf: 'détester', type: '-er', conj: ["je déteste","tu détestes","il/elle déteste","nous détestons","vous détestez","ils/elles détestent"] },
+  { inf: 'dessiner', type: '-er', conj: ["je dessine","tu dessines","il/elle dessine","nous dessinons","vous dessinez","ils/elles dessinent"] },
+  { inf: 'devoir',  type: 'irregular', conj: ["je dois","tu dois","il/elle doit","nous devons","vous devez","ils/elles doivent"] },
+  { inf: 'dire',    type: 'irregular', conj: ["je dis","tu dis","il/elle dit","nous disons","vous dites","ils/elles disent"] },
+  { inf: 'dormir',  type: 'irregular', conj: ["je dors","tu dors","il/elle dort","nous dormons","vous dormez","ils/elles dorment"] },
+  { inf: 'écrire',  type: 'irregular', conj: ["j'écris","tu écris","il/elle écrit","nous écrivons","vous écrivez","ils/elles écrivent"] },
+  { inf: 'écouter', type: '-er', conj: ["j'écoute","tu écoutes","il/elle écoute","nous écoutons","vous écoutez","ils/elles écoutent"] },
+  { inf: 'être',    type: 'irregular', conj: ["je suis","tu es","il/elle est","nous sommes","vous êtes","ils/elles sont"] },
+  { inf: 'étudier', type: '-er', conj: ["j'étudie","tu étudies","il/elle étudie","nous étudions","vous étudiez","ils/elles étudient"] },
+  { inf: 'faire',   type: 'irregular', conj: ["je fais","tu fais","il/elle fait","nous faisons","vous faites","ils/elles font"] },
+  { inf: 'finir',   type: '-ir', conj: ["je finis","tu finis","il/elle finit","nous finissons","vous finissez","ils/elles finissent"] },
+  { inf: 'habiter', type: '-er', conj: ["j'habite","tu habites","il/elle habite","nous habitons","vous habitez","ils/elles habitent"] },
+  { inf: 'jouer',   type: '-er', conj: ["je joue","tu joues","il/elle joue","nous jouons","vous jouez","ils/elles jouent"] },
+  { inf: 'lire',    type: 'irregular', conj: ["je lis","tu lis","il/elle lit","nous lisons","vous lisez","ils/elles lisent"] },
+  { inf: 'se lever', type: 'reflexive', conj: ["je me lève","tu te lèves","il/elle se lève","nous nous levons","vous vous levez","ils/elles se lèvent"] },
+  { inf: 'manger',  type: '-er', conj: ["je mange","tu manges","il/elle mange","nous mangeons","vous mangez","ils/elles mangent"] },
+  { inf: 'mettre',  type: 'irregular', conj: ["je mets","tu mets","il/elle met","nous mettons","vous mettez","ils/elles mettent"] },
+  { inf: 'nager',   type: '-er', conj: ["je nage","tu nages","il/elle nage","nous nageons","vous nagez","ils/elles nagent"] },
+  { inf: 'ouvrir',  type: 'irregular', conj: ["j'ouvre","tu ouvres","il/elle ouvre","nous ouvrons","vous ouvrez","ils/elles ouvrent"] },
+  { inf: 'parler',  type: '-er', conj: ["je parle","tu parles","il/elle parle","nous parlons","vous parlez","ils/elles parlent"] },
+  { inf: 'partir',  type: 'irregular', conj: ["je pars","tu pars","il/elle part","nous partons","vous partez","ils/elles partent"] },
+  { inf: 'passer',  type: '-er', conj: ["je passe","tu passes","il/elle passe","nous passons","vous passez","ils/elles passent"] },
+  { inf: 'peindre', type: 'irregular', conj: ["je peins","tu peins","il/elle peint","nous peignons","vous peignez","ils/elles peignent"] },
+  { inf: 'pleuvoir', type: 'irregular', pronouns: ['il/elle'], conj: ["il pleut"] },
+  { inf: 'pouvoir', type: 'irregular', conj: ["je peux","tu peux","il/elle peut","nous pouvons","vous pouvez","ils/elles peuvent"] },
+  { inf: 'préférer', type: '-er', conj: ["je préfère","tu préfères","il/elle préfère","nous préférons","vous préférez","ils/elles préfèrent"] },
+  { inf: 'prendre', type: 'irregular', conj: ["je prends","tu prends","il/elle prend","nous prenons","vous prenez","ils/elles prennent"] },
+  { inf: 'préparer', type: '-er', conj: ["je prépare","tu prépares","il/elle prépare","nous préparons","vous préparez","ils/elles préparent"] },
+  { inf: 'se promener', type: 'reflexive', conj: ["je me promène","tu te promènes","il/elle se promène","nous nous promenons","vous vous promenez","ils/elles se promènent"] },
+  { inf: 'rentrer', type: '-er', conj: ["je rentre","tu rentres","il/elle rentre","nous rentrons","vous rentrez","ils/elles rentrent"] },
+  { inf: 'rester',  type: '-er', conj: ["je reste","tu restes","il/elle reste","nous restons","vous restez","ils/elles restent"] },
+  { inf: 'se réveiller', type: 'reflexive', conj: ["je me réveille","tu te réveilles","il/elle se réveille","nous nous réveillons","vous vous réveillez","ils/elles se réveillent"] },
+  { inf: 'savoir',  type: 'irregular', conj: ["je sais","tu sais","il/elle sait","nous savons","vous savez","ils/elles savent"] },
+  { inf: 'se sentir', type: 'reflexive', conj: ["je me sens","tu te sens","il/elle se sent","nous nous sentons","vous vous sentez","ils/elles se sentent"] },
+  { inf: 'sortir',  type: 'irregular', conj: ["je sors","tu sors","il/elle sort","nous sortons","vous sortez","ils/elles sortent"] },
+  { inf: 'tourner', type: '-er', conj: ["je tourne","tu tournes","il/elle tourne","nous tournons","vous tournez","ils/elles tournent"] },
+  { inf: 'travailler', type: '-er', conj: ["je travaille","tu travailles","il/elle travaille","nous travaillons","vous travaillez","ils/elles travaillent"] },
+  { inf: 'trouver', type: '-er', conj: ["je trouve","tu trouves","il/elle trouve","nous trouvons","vous trouvez","ils/elles trouvent"] },
+  { inf: 'utiliser', type: '-er', conj: ["j'utilise","tu utilises","il/elle utilise","nous utilisons","vous utilisez","ils/elles utilisent"] },
+  { inf: 'venir',   type: 'irregular', conj: ["je viens","tu viens","il/elle vient","nous venons","vous venez","ils/elles viennent"] },
+  { inf: 'visiter', type: '-er', conj: ["je visite","tu visites","il/elle visite","nous visitons","vous visitez","ils/elles visitent"] },
+  { inf: 'voir',    type: 'irregular', conj: ["je vois","tu vois","il/elle voit","nous voyons","vous voyez","ils/elles voient"] },
+  { inf: 'vouloir', type: 'irregular', conj: ["je veux","tu veux","il/elle veut","nous voulons","vous voulez","ils/elles veulent"] },
+  { inf: 'voyager', type: '-er', conj: ["je voyage","tu voyages","il/elle voyage","nous voyageons","vous voyagez","ils/elles voyagent"] },
+];
+
+const TYPE_LABELS = {
+  '-er': '-er 規則動詞',
+  '-ir': '-ir 規則動詞',
+  '-re': '-re 規則動詞',
+  'irregular': '不規則動詞',
+  'reflexive': '反身動詞',
+};
+
+const ACCENTS = ['é','è','ê','ë','à','â','ù','û','î','ï','ô','œ','ç','É','È'];
+
+// ── State ──────────────────────────────────────────────────────
+let mode = 'typing';
+let activeFilter = 'all';
+let questions = [];
+let qIndex = 0;
+let correct = 0;
+let wrong = 0;
+let answered = false;
+
+// ── Init ──────────────────────────────────────────────────────
+function buildAccentBar() {
+  const bar = document.getElementById('accentBar');
+  bar.innerHTML = '';
+  ACCENTS.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'accent-btn';
+    btn.textContent = ch;
+    btn.type = 'button';
+    btn.onclick = () => insertAccent(ch);
+    bar.appendChild(btn);
+  });
+}
+
+function buildQuestions() {
+  const filtered = activeFilter === 'all'
+    ? VERBS
+    : VERBS.filter(v => v.type === activeFilter);
+
+  const all = [];
+  filtered.forEach(verb => {
+    const pronounList = verb.pronouns || PRONOUNS;
+    verb.conj.forEach((ans, i) => {
+      all.push({ verb, pronoun: pronounList[i], answer: ans });
+    });
+  });
+
+  // Shuffle
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  questions = all;
+  qIndex = 0;
+  correct = 0;
+  wrong = 0;
+}
+
+function init() {
+  buildAccentBar();
+  buildQuestions();
+  updateStats();
+  showQuestion();
+}
+
+// ── Mode & Filter ─────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnTyping').classList.toggle('active', m === 'typing');
+  document.getElementById('btnMCQ').classList.toggle('active', m === 'mcq');
+  buildQuestions();
+  updateStats();
+  showQuestion();
+  document.getElementById('summary').classList.remove('show');
+  document.getElementById('practiceArea').classList.remove('hidden');
+}
+
+function setFilter(el, f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  buildQuestions();
+  updateStats();
+  showQuestion();
+  document.getElementById('summary').classList.remove('show');
+  document.getElementById('practiceArea').classList.remove('hidden');
+}
+
+// ── Question display ──────────────────────────────────────────
+function showQuestion() {
+  if (qIndex >= questions.length) { showSummary(); return; }
+
+  answered = false;
+  const q = questions[qIndex];
+
+  document.getElementById('qPronoun').textContent = q.pronoun + ' ';
+  document.getElementById('qInfinitive').textContent = q.verb.inf;
+  document.getElementById('qType').textContent = TYPE_LABELS[q.verb.type];
+
+  // Progress
+  const pct = Math.round((qIndex / questions.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `第 ${qIndex + 1} 題`;
+  document.getElementById('progressTotal').textContent = `共 ${questions.length} 題`;
+
+  document.getElementById('nextBtn').classList.remove('show');
+
+  if (mode === 'typing') {
+    document.getElementById('typingSection').style.display = '';
+    document.getElementById('mcqSection').style.display = 'none';
+    const inp = document.getElementById('answerInput');
+    inp.value = '';
+    inp.className = 'answer-input';
+    inp.disabled = false;
+    document.getElementById('submitBtn').disabled = false;
+    const fb = document.getElementById('feedbackTyping');
+    fb.className = 'feedback';
+    fb.textContent = '';
+    setTimeout(() => inp.focus(), 50);
+  } else {
+    document.getElementById('typingSection').style.display = 'none';
+    document.getElementById('mcqSection').style.display = '';
+    buildChoices(q);
+    const fb = document.getElementById('feedbackMCQ');
+    fb.className = 'feedback';
+    fb.textContent = '';
+  }
+}
+
+// ── Typing mode ───────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter') {
+    if (answered) nextQuestion();
+    else checkAnswer();
+  }
+}
+
+function insertAccent(ch) {
+  const inp = document.getElementById('answerInput');
+  const start = inp.selectionStart;
+  const end = inp.selectionEnd;
+  inp.value = inp.value.slice(0, start) + ch + inp.value.slice(end);
+  inp.selectionStart = inp.selectionEnd = start + 1;
+  inp.focus();
+}
+
+function normalize(s) {
+  return s.trim().toLowerCase();
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const q = questions[qIndex];
+  const inp = document.getElementById('answerInput');
+  const userAns = normalize(inp.value);
+  const correctAns = normalize(q.answer);
+
+  answered = true;
+  inp.disabled = true;
+  document.getElementById('submitBtn').disabled = true;
+
+  const fb = document.getElementById('feedbackTyping');
+
+  if (userAns === correctAns) {
+    inp.classList.add('correct');
+    fb.className = 'feedback correct show';
+    fb.textContent = '✓ 正確！';
+    correct++;
+  } else {
+    inp.classList.add('wrong');
+    fb.className = 'feedback wrong show';
+    fb.textContent = `✗ 正確答案：${q.answer}`;
+    wrong++;
+  }
+  updateStats();
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+// ── MCQ mode ──────────────────────────────────────────────────
+function buildChoices(q) {
+  const grid = document.getElementById('choicesGrid');
+  grid.innerHTML = '';
+
+  // Collect wrong options from pool of all conjugations
+  const allConj = [];
+  VERBS.forEach(v => v.conj.forEach(c => {
+    if (normalize(c) !== normalize(q.answer)) allConj.push(c);
+  }));
+
+  // Shuffle wrong pool
+  for (let i = allConj.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [allConj[i], allConj[j]] = [allConj[j], allConj[i]];
+  }
+
+  const options = [q.answer, ...allConj.slice(0, 3)];
+  // Shuffle options
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = opt;
+    btn.onclick = () => selectChoice(btn, opt, q.answer);
+    grid.appendChild(btn);
+  });
+}
+
+function selectChoice(btn, chosen, correctAns) {
+  if (answered) return;
+  answered = true;
+
+  // Disable all
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedbackMCQ');
+
+  if (normalize(chosen) === normalize(correctAns)) {
+    btn.classList.add('correct');
+    fb.className = 'feedback correct show';
+    fb.textContent = '✓ 正確！';
+    correct++;
+  } else {
+    btn.classList.add('wrong');
+    // Highlight correct answer
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (normalize(b.textContent) === normalize(correctAns)) b.classList.add('correct');
+    });
+    fb.className = 'feedback wrong show';
+    fb.textContent = `✗ 正確答案：${correctAns}`;
+    wrong++;
+  }
+  updateStats();
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+// ── Navigation ────────────────────────────────────────────────
+function nextQuestion() {
+  qIndex++;
+  showQuestion();
+}
+
+// ── Stats ─────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('statCorrect').textContent = correct;
+  document.getElementById('statWrong').textContent = wrong;
+  const total = correct + wrong;
+  document.getElementById('statAcc').textContent = total
+    ? Math.round((correct / total) * 100) + '%' : '—';
+}
+
+// ── Summary ───────────────────────────────────────────────────
+function showSummary() {
+  document.getElementById('practiceArea').classList.add('hidden');
+  const summ = document.getElementById('summary');
+  summ.classList.add('show');
+  const total = correct + wrong;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  document.getElementById('summScore').textContent = pct + '%';
+  document.getElementById('summLabel').textContent =
+    pct >= 90 ? '太厲害了！法文高手！' :
+    pct >= 70 ? '表現不錯，繼續加油！' :
+    pct >= 50 ? '還有進步空間，再練一次！' : '加油！多練習就會進步！';
+  document.getElementById('summCorrect').textContent = correct;
+  document.getElementById('summWrong').textContent = wrong;
+  document.getElementById('summTotal').textContent = total;
+}
+
+function restartQuiz() {
+  document.getElementById('summary').classList.remove('show');
+  document.getElementById('practiceArea').classList.remove('hidden');
+  buildQuestions();
+  correct = 0; wrong = 0;
+  updateStats();
+  showQuestion();
+}
+
+// ── Start ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
